@@ -227,4 +227,53 @@ function makeAIMove() {
         simState[m.to] = 2; simState[m.from] = 0;
         if (isSquareDangerous(m.to, simState)) score -= 15;
         if (getAvailableJumps(m.to, 2, simState).length > 0) score += 8;
-        score += (720 - nodes[m.to].y) * 0.01 + (m.to === 18 ? 4 : 0) + Math.random() * 2;
+        score += (720 - nodes[m.to].y)   if (score > bestScore) { bestScore = score; chosenMove = m; }
+      });
+    } else chosenMove = normalMoves[Math.floor(Math.random() * normalMoves.length)];
+    boardState[chosenMove.to] = 2; boardState[chosenMove.from] = 0;
+    playSound('move'); endTurn();
+  } else { statusEl.innerText = "লাল দল জয়ী! কম্পিউটারের চাল নেই।"; gameOver = true; playSound('win'); }
+}
+
+function executeAIJumpChain(jump) {
+  boardState[jump.to] = 2; boardState[jump.mid] = 0; boardState[jump.from] = 0;
+  selectedNode = jump.to; playSound('capture'); drawBoard();
+  const nextJumps = getAvailableJumps(jump.to, 2);
+  if (nextJumps.length > 0) setTimeout(() => executeAIJumpChain(nextJumps[0]), 450);
+  else endTurn();
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "#5c240c"; ctx.lineWidth = 3.5;
+  edgePairs.forEach(pair => {
+    const nA = nodes[pair.a], nB = nodes[pair.b];
+    ctx.beginPath(); ctx.moveTo(nA.x, nA.y); ctx.lineTo(nB.x, nB.y); ctx.stroke();
+  });
+
+  let possibleTargets = [];
+  if (selectedNode !== null && !(turn === 2 && modeSelect.value !== "pvp")) {
+    possibleTargets = getAvailableJumps(selectedNode, turn).map(j => j.to);
+  }
+
+  nodes.forEach((n, idx) => {
+    if (possibleTargets.includes(idx)) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = "#2e7d32"; ctx.fill();
+    }
+    const piece = boardState[idx];
+    if (piece !== 0) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, 17, 0, Math.PI * 2);
+      ctx.fillStyle = piece === 1 ? "#e60000" : "#0033cc"; ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 18px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("★", n.x, n.y + 1);
+    }
+  });
+}
+
+resetGame();
+</script>
+</body>
+</html>
+ * 0.01 + (m.to === 18 ? 4 : 0) + Math.random() * 2;
