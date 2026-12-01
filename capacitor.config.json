@@ -1,0 +1,8 @@
+{
+  "appId": "com.shuvogames.shologuti",
+  "appName": "Sholo Guti",
+  "webDir": ".",
+  "android": {
+    "allowMixedContent": true
+  }
+}
