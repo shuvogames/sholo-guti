@@ -12,11 +12,12 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - run: pip install pillow pillow-avif-plugin || true
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick || true
       - run: |
           mkdir -p www assets
           cp index.html style.css script.js www/ || true
-          python3 -c "import pillow_avif; from PIL import Image; import os; files = [f for f in os.listdir('.') if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.avif'))]; img = Image.open(next(iter(files))).convert('RGBA').resize((1024, 1024)) if files else None; img.save('assets/icon.png') if img else print('No image found')"
+          IMG=$(ls *.jpg *.jpeg *.png *.webp 2>/dev/null | head -n 1)
+          if [ -n "$IMG" ]; then convert "$IMG" -resize 1024x1024! assets/icon.png; fi
           sed -i 's/"webDir": "\."/"webDir": "www"/g' capacitor.config.json
       - run: npm install
       - run: npm install -D @capacitor/assets
