@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ষোলো গুটি</title>
 <style>
-  body { font-family: sans-serif; text-align: center; background: #d7a86e; margin: 0; padding: 8px; user-select: none; }
+  * {
+    -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+    user-select: none;
+  }
+  body { font-family: sans-serif; text-align: center; background: #d7a86e; margin: 0; padding: 8px; }
   h3 { margin: 4px 0; color: #3e1f0d; }
   .controls { margin: 6px 0; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
   select, button { padding: 7px 12px; font-size: 13px; background: #5c2c0d; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
@@ -15,6 +20,7 @@
     background: repeating-linear-gradient(0deg, #e0b177 0px, #e0b177 38px, #c99355 39px, #d6a164 40px);
     border: 4px solid #5c2c0d; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.35);
     max-width: 95%; max-height: 72vh; height: auto; cursor: pointer;
+    -webkit-tap-highlight-color: transparent !important;
   }
 </style>
 </head>
@@ -223,57 +229,3 @@ function makeAIMove() {
       normalMoves.forEach(m => {
         let score = isSquareDangerous(m.from, boardState) ? 12 : 0;
         const simState = boardState.slice();
-        simState.splice(m.to, 1, 2); simState.splice(m.from, 1, 0);
-        if (isSquareDangerous(m.to, simState)) score -= 15;
-        if (getAvailableJumps(m.to, 2, simState).length > 0) score += 8;
-        score += (720 - nodes.at(m.to).y) * 0.01 + (m.to === 18 ? 4 : 0) + Math.random() * 2;
-        if (score > bestScore) { bestScore = score; chosenMove = m; }
-      });
-    } else chosenMove = normalMoves.at(Math.floor(Math.random() * normalMoves.length));
-    boardState.splice(chosenMove.to, 1, 2); boardState.splice(chosenMove.from, 1, 0);
-    playSound('move'); endTurn();
-  } else { statusEl.innerText = "লাল দল জয়ী! কম্পিউটারের চাল নেই।"; gameOver = true; playSound('win'); }
-}
-
-function executeAIJumpChain(jump) {
-  boardState.splice(jump.to, 1, 2); boardState.splice(jump.mid, 1, 0); boardState.splice(jump.from, 1, 0);
-  selectedNode = jump.to; playSound('capture'); drawBoard();
-  const nextJumps = getAvailableJumps(jump.to, 2);
-  if (nextJumps.length > 0) setTimeout(() => executeAIJumpChain(nextJumps.at(0)), 450);
-  else endTurn();
-}
-
-function drawBoard() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "#5c240c"; ctx.lineWidth = 3.5;
-  edgePairs.forEach(pair => {
-    const nA = nodes.at(pair.a), nB = nodes.at(pair.b);
-    ctx.beginPath(); ctx.moveTo(nA.x, nA.y); ctx.lineTo(nB.x, nB.y); ctx.stroke();
-  });
-
-  let possibleTargets = new Array();
-  if (selectedNode !== null && !(turn === 2 && modeSelect.value !== "pvp")) {
-    possibleTargets = getAvailableJumps(selectedNode, turn).map(j => j.to);
-  }
-
-  nodes.forEach((n, idx) => {
-    if (possibleTargets.includes(idx)) {
-      ctx.beginPath(); ctx.arc(n.x, n.y, 11, 0, Math.PI * 2);
-      ctx.fillStyle = "#2e7d32"; ctx.fill();
-    }
-    const piece = boardState.at(idx);
-    if (piece !== 0) {
-      ctx.beginPath(); ctx.arc(n.x, n.y, 17, 0, Math.PI * 2);
-      ctx.fillStyle = piece === 1 ? "#e60000" : "#0033cc"; ctx.fill();
-      if (selectedNode === idx) { ctx.lineWidth = 3.5; ctx.strokeStyle = "#ffeb3b"; ctx.stroke(); }
-      ctx.fillStyle = "#ffffff"; ctx.font = "bold 18px sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("★", n.x, n.y + 1);
-    }
-  });
-}
-
-resetGame();
-</script>
-</body>
-</html>
