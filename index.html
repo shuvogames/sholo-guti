@@ -84,7 +84,7 @@ const rawCoords = "150,40;230,40;310,40;190,105;230,105;270,105;" +
 
 const nodes = rawCoords.split(";").map(p => {
   const parts = p.split(",");
-  return { x: Number(parts.at(0)), y: Number(parts.at(1)) };
+  return { x: Number(parts[0]), y: Number(parts[1]) };
 });
 
 const rawLines = "0-1-2;3-4-5;6-7-8-9-10;11-12-13-14-15;16-17-18-19-20;21-22-23-24-25;26-27-28-29-30;31-32-33;34-35-36;" +
@@ -92,15 +92,15 @@ const rawLines = "0-1-2;3-4-5;6-7-8-9-10;11-12-13-14-15;16-17-18-19-20;21-22-23-
   "0-3-8-14-20;2-5-8-12-16;6-12-18-24-30;10-14-18-22-26;16-22-28-33-36;20-24-28-31-34";
 
 const lines = rawLines.split(";").map(l => l.split("-").map(Number));
-const edgePairs = new Array();
-const jumpTriplets = new Array();
+const edgePairs = [];
+const jumpTriplets = [];
 
 lines.forEach(line => {
   for (let i = 0; i < line.length - 1; i++) {
-    edgePairs.push({ a: line.at(i), b: line.at(i + 1) });
+    edgePairs.push({ a: line[i], b: line[i + 1] });
   }
   for (let i = 0; i < line.length - 2; i++) {
-    const p1 = line.at(i), p2 = line.at(i + 1), p3 = line.at(i + 2);
+    const p1 = line[i], p2 = line[i + 1], p3 = line[i + 2];
     jumpTriplets.push({ from: p1, mid: p2, to: p3 });
     jumpTriplets.push({ from: p3, mid: p2, to: p1 });
   }
@@ -111,8 +111,8 @@ let turn = 1, selectedNode = null, isMultiJumping = false, gameOver = false;
 
 function resetGame() {
   boardState.fill(0);
-  for (let i = 0; i <= 15; i++) boardState.splice(i, 1, 1);
-  for (let i = 21; i <= 36; i++) boardState.splice(i, 1, 2);
+  for (let i = 0; i <= 15; i++) boardState[i] = 1;
+  for (let i = 21; i <= 36; i++) boardState[i] = 2;
   turn = 1; selectedNode = null; isMultiJumping = false; gameOver = false;
   endTurnBtn.style.display = "none";
   updateStatus(); drawBoard();
@@ -135,10 +135,10 @@ function areConnected(a, b) {
 }
 
 function getAvailableJumps(fromNode, player, state = boardState) {
-  const jumps = new Array();
+  const jumps = [];
   jumpTriplets.forEach(t => {
     if (t.from === fromNode) {
-      const midVal = state.at(t.mid), toVal = state.at(t.to);
+      const midVal = state[t.mid], toVal = state[t.to];
       if (midVal !== 0 && midVal !== player && toVal === 0) {
         jumps.push({ from: t.from, mid: t.mid, to: t.to });
       }
@@ -162,18 +162,18 @@ canvas.addEventListener('click', (e) => {
   const clickedNode = nodes.findIndex(n => Math.hypot(n.x - clickX, n.y - clickY) < 23);
   if (clickedNode === -1) return;
 
-  if (!isMultiJumping && boardState.at(clickedNode) === turn) {
+  if (!isMultiJumping && boardState[clickedNode] === turn) {
     selectedNode = clickedNode; playSound('select'); drawBoard(); return;
   }
 
-  if (selectedNode !== null && boardState.at(clickedNode) === 0) {
+  if (selectedNode !== null && boardState[clickedNode] === 0) {
     if (!isMultiJumping && areConnected(selectedNode, clickedNode)) {
-      boardState.splice(clickedNode, 1, turn); boardState.splice(selectedNode, 1, 0);
+      boardState[clickedNode] = turn; boardState[selectedNode] = 0;
       playSound('move'); endTurn(); return;
     }
     const validJump = getAvailableJumps(selectedNode, turn).find(j => j.to === clickedNode);
     if (validJump) {
-      boardState.splice(clickedNode, 1, turn); boardState.splice(validJump.mid, 1, 0); boardState.splice(selectedNode, 1, 0);
+      boardState[clickedNode] = turn; boardState[validJump.mid] = 0; boardState[selectedNode] = 0;
       selectedNode = clickedNode; playSound('capture');
       if (getAvailableJumps(selectedNode, turn).length > 0) {
         isMultiJumping = true; endTurnBtn.style.display = "inline-block";
@@ -184,45 +184,47 @@ canvas.addEventListener('click', (e) => {
 });
 
 function isSquareDangerous(nodeIdx, state) {
-  return jumpTriplets.some(t => t.mid === nodeIdx && state.at(t.from) === 1 && state.at(t.to) === 0);
+  return jumpTriplets.some(t => t.mid === nodeIdx && state[t.from] === 1 && state[t.to] === 0);
 }
 
 function makeAIMove() {
   if (gameOver || turn !== 2) return;
   const isHard = modeSelect.value === "hard";
-  const allJumps = new Array();
-  for (let i = 0; i < nodes.length; i++) if (boardState.at(i) === 2) allJumps.push(...getAvailableJumps(i, 2));
+  const allJumps = [];
+  for (let i = 0; i < nodes.length; i++) if (boardState[i] === 2) allJumps.push(...getAvailableJumps(i, 2));
 
   if (allJumps.length > 0) {
-    let chosenJump = allJumps.at(0);
+    let chosenJump = allJumps[0];
     if (isHard) {
       let bestScore = -999;
       allJumps.forEach(j => {
         const simState = boardState.slice();
-        simState.splice(j.to, 1, 2); simState.splice(j.mid, 1, 0); simState.splice(j.from, 1, 0);
+        simState[j.to] = 2; simState[j.mid] = 0; simState[j.from] = 0;
         let score = 10 + getAvailableJumps(j.to, 2, simState).length * 15 - (isSquareDangerous(j.to, simState) ? 8 : 0);
         if (score > bestScore) { bestScore = score; chosenJump = j; }
       });
-    } else chosenJump = allJumps.at(Math.floor(Math.random() * allJumps.length));
+    } else chosenJump = allJumps[Math.floor(Math.random() * allJumps.length)];
     executeAIJumpChain(chosenJump); return;
   }
 
-  const normalMoves = new Array();
+  const normalMoves = [];
   for (let i = 0; i < nodes.length; i++) {
-    if (boardState.at(i) === 2) {
+    if (boardState[i] === 2) {
       edgePairs.forEach(pair => {
         const neighbor = pair.a === i ? pair.b : (pair.b === i ? pair.a : -1);
-        if (neighbor !== -1 && boardState.at(neighbor) === 0) normalMoves.push({ from: i, to: neighbor });
+        if (neighbor !== -1 && boardState[neighbor] === 0) normalMoves.push({ from: i, to: neighbor });
       });
     }
   }
 
   if (normalMoves.length > 0) {
-    let chosenMove = normalMoves.at(0);
+    let chosenMove = normalMoves[0];
     if (isHard) {
       let bestScore = -999;
       normalMoves.forEach(m => {
         let score = isSquareDangerous(m.from, boardState) ? 12 : 0;
         const simState = boardState.slice();
-        simState.splice(m.to, 1, 2); simState.splice(m.from, 1, 0);
+        simState[m.to] = 2; simState[m.from] = 0;
         if (isSquareDangerous(m.to, simState)) score -= 15;
+        if (getAvailableJumps(m.to, 2, simState).length > 0) score += 8;
+        score += (720 - nodes[m.to].y) * 0.01 + (m.to === 18 ? 4 : 0) + Math.random() * 2;
