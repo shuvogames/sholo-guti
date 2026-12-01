@@ -8,3 +8,9 @@ html {
   outline: none;
   user-select: none;
 }
+* {
+  -webkit-tap-highlight-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
