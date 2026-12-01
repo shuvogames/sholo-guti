@@ -277,3 +277,52 @@ resetGame();
 </body>
 </html>
  * 0.01 + (m.to === 18 ? 4 : 0) + Math.random() * 2;
+        if (score > bestScore) { bestScore = score; chosenMove = m; }
+      });
+    } else chosenMove = normalMoves.at(Math.floor(Math.random() * normalMoves.length));
+    boardState.splice(chosenMove.to, 1, 2); boardState.splice(chosenMove.from, 1, 0);
+    playSound('move'); endTurn();
+  } else { statusEl.innerText = "লাল দল জয়ী! কম্পিউটারের চাল নেই।"; gameOver = true; playSound('win'); }
+}
+
+function executeAIJumpChain(jump) {
+  boardState.splice(jump.to, 1, 2); boardState.splice(jump.mid, 1, 0); boardState.splice(jump.from, 1, 0);
+  selectedNode = jump.to; playSound('capture'); drawBoard();
+  const nextJumps = getAvailableJumps(jump.to, 2);
+  if (nextJumps.length > 0) setTimeout(() => executeAIJumpChain(nextJumps.at(0)), 450);
+  else endTurn();
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "#5c240c"; ctx.lineWidth = 3.5;
+  edgePairs.forEach(pair => {
+    const nA = nodes.at(pair.a), nB = nodes.at(pair.b);
+    ctx.beginPath(); ctx.moveTo(nA.x, nA.y); ctx.lineTo(nB.x, nB.y); ctx.stroke();
+  });
+
+  let possibleTargets = new Array();
+  if (selectedNode !== null && !(turn === 2 && modeSelect.value !== "pvp")) {
+    possibleTargets = getAvailableJumps(selectedNode, turn).map(j => j.to);
+  }
+
+  nodes.forEach((n, idx) => {
+    if (possibleTargets.includes(idx)) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = "#2e7d32"; ctx.fill();
+    }
+    const piece = boardState.at(idx);
+    if (piece !== 0) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, 17, 0, Math.PI * 2);
+      ctx.fillStyle = piece === 1 ? "#e60000" : "#0033cc"; ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 18px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("★", n.x, n.y + 1);
+    }
+  });
+}
+
+resetGame();
+</script>
+</body>
+</html>
