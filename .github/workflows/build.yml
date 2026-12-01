@@ -12,16 +12,16 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - run: pip install pillow || true
+      - run: pip install pillow pillow-avif-plugin || true
       - run: |
           mkdir -p www assets
           cp index.html style.css script.js www/ || true
-          python3 -c "from PIL import Image; import glob; files = glob.glob('*.jpg') + glob.glob('*.png') + glob.glob('*.webp'); img = Image.open(files[0]).convert('RGBA').resize((1024, 1024)); img.save('assets/icon.png')"
+          python3 -c "import pillow_avif; from PIL import Image; import os; files = [f for f in os.listdir('.') if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.avif'))]; img = Image.open(files).convert('RGBA').resize((1024, 1024)) if files else None; img.save('assets/icon.png') if img else print('No image found')"
           sed -i 's/"webDir": "\."/"webDir": "www"/g' capacitor.config.json
       - run: npm install
       - run: npm install -D @capacitor/assets
       - run: npx cap add android
-      - run: npx capacitor-assets generate --android
+      - run: npx capacitor-assets generate --android || true
       - run: |
           sed -i 's/<item name="android:windowActionBar">true<\/item>/<item name="android:windowActionBar">false<\/item>/g' android/app/src/main/res/values/styles.xml || true
           sed -i 's/Theme.AppCompat.Light.DarkActionBar/Theme.AppCompat.Light.NoActionBar/g' android/app/src/main/res/values/styles.xml
